@@ -228,18 +228,25 @@ class IPFSHLSPlayer {
     videojs.use('*', () => {
       return {
         async setSource(srcObj, next) {
-          // Only process IPFS URLs without explicit type
-          if (self.isIPFSURL(srcObj.src) && !srcObj.type) {
+          const config = window.ipfsHLSPlayerConfig || {};
+          
+          // Only process URLs without explicit type
+          if (!srcObj.type && self.shouldDetectContent(srcObj.src, srcObj.type)) {
             if (config.debug) {
-              console.log('IPFSHLSPlayer: Detecting MIME type for IPFS URL:', srcObj.src);
+              console.log('IPFSHLSPlayer Middleware: No type for extensionless URL:', srcObj.src);
             }
             
             try {
-              // Use comprehensive content detection
-              const type = await self.detectFromContent(srcObj.src);
+              // Try query params first
+              let type = self.extractTypeFromURL(srcObj.src);
+              
+              // If no query param hints, try content detection
+              if (!type) {
+                type = await self.detectFromContent(srcObj.src);
+              }
               
               if (config.debug) {
-                console.log('IPFSHLSPlayer: Final MIME type:', type || 'unknown (using fallback)');
+                console.log('IPFSHLSPlayer Middleware: Detected type:', type || 'unknown');
               }
               
               // Pass modified source with detected type
@@ -249,7 +256,7 @@ class IPFSHLSPlayer {
               });
               
             } catch (error) {
-              console.warn('IPFSHLSPlayer: MIME detection failed:', error);
+              console.warn('IPFSHLSPlayer Middleware: Type detection failed:', error);
               // On error, proceed with fallback type
               return next(null, {
                 src: srcObj.src,
@@ -258,7 +265,7 @@ class IPFSHLSPlayer {
             }
           }
           
-          // Pass through non-IPFS or already-typed sources
+          // Pass through sources with type or recognized extensions
           return next(null, srcObj);
         }
       };
@@ -322,19 +329,19 @@ class IPFSHLSPlayer {
   
   /**
    * Check if Video.js can successfully override native HLS
-   * Safari's native HLS cannot be properly overridden by Video.js
+   * Some browsers' native HLS cannot be properly overridden by Video.js
    * @returns {boolean} True if override will work
    */
   static canOverrideNativeHLS() {
     // If no native HLS, override isn't needed
     if (!this.hasNativeHLSSupport()) return true;
     
-    // If browser has both native HLS and MSE, it's likely Safari
-    // Safari's native HLS cannot be properly overridden by Video.js
-    // This is a known Video.js 8.x limitation
+    // Browsers with both native HLS and MSE often cannot have their
+    // native implementation overridden by Video.js 8.x
+    // This is a technical limitation of the Video.js HLS implementation
     if (this.hasNativeHLSSupport() && this.hasMSESupport()) {
       // Conservative approach: assume override won't work
-      // This catches Safari without browser sniffing
+      // This detection is purely capability-based
       return false;
     }
     
@@ -367,7 +374,7 @@ class IPFSHLSPlayer {
     if (isHLS) {
       // For HLS content, choose based on capabilities
       if (caps.hasNativeHLS && !caps.canOverrideNativeHLS) {
-        // Has native HLS but Video.js can't override (Safari scenario)
+        // Has native HLS but Video.js can't override it
         if (config.debug) {
           console.log('IPFSHLSPlayer: Using native HLS (Video.js override not possible)');
         }
@@ -404,9 +411,10 @@ class IPFSHLSPlayer {
   static isHLSContent(src, type) {
     if (!src) return false;
     
-    // Check explicit type
+    // Check explicit type (including detected type)
     if (type === 'application/x-mpegURL' || 
-        type === 'application/vnd.apple.mpegurl') {
+        type === 'application/vnd.apple.mpegurl' ||
+        type === 'application/x-mpegurl') {
       return true;
     }
     
@@ -424,9 +432,10 @@ class IPFSHLSPlayer {
     // Register middleware on first initialization (for Video.js path)
     this.registerIPFSMiddleware();
     
+    const config = window.ipfsHLSPlayerConfig || {};
+    
     // Prevent double initialization
     if (element._ipfsHLSPlayer || element.dataset.ipfsEnhanced === 'true') {
-      const config = window.ipfsHLSPlayerConfig || {};
       if (config.debug) {
         console.log('IPFSHLSPlayer: Video already enhanced, skipping duplicate initialization for:', element.id || 'no-id');
       }
@@ -436,13 +445,39 @@ class IPFSHLSPlayer {
     // Detect source type if not provided
     let sourceType = options.type;
     
-    // For IPFS URLs without a type, detect from content
-    if (!sourceType && options.src && this.isIPFSURL(options.src)) {
-      console.log('IPFSHLSPlayer: IPFS URL detected, need type detection for:', options.src);
+    // Try query parameter hints first (fastest)
+    if (!sourceType && options.src) {
+      sourceType = this.extractTypeFromURL(options.src);
+      if (sourceType && config.debug) {
+        console.log('IPFSHLSPlayer: Type detected from URL params:', sourceType);
+      }
+    }
+    
+    // Try extension-based detection (fast)
+    if (!sourceType && options.src) {
+      sourceType = this.detectSourceType(options.src);
+      if (sourceType && config.debug) {
+        console.log('IPFSHLSPlayer: Type detected from extension:', sourceType);
+      }
+    }
+    
+    // For ANY URL without extension and no type, try content detection (slower but universal)
+    if (!sourceType && options.src && this.shouldDetectContent(options.src, sourceType)) {
+      if (config.debug) {
+        console.log('IPFSHLSPlayer: No extension found, attempting content detection for:', options.src);
+      }
       
-      sourceType = await this.detectFromContent(options.src);
-      
-      console.log('IPFSHLSPlayer: Type detection complete, result:', sourceType);
+      try {
+        sourceType = await this.detectFromContent(options.src);
+        if (config.debug) {
+          console.log('IPFSHLSPlayer: Content detection result:', sourceType || 'unknown');
+        }
+      } catch (error) {
+        if (config.debug) {
+          console.warn('IPFSHLSPlayer: Content detection failed:', error.message);
+        }
+        // Continue without type, let browser/player figure it out
+      }
       
       // Update options with detected type for downstream use
       if (sourceType) {
@@ -450,17 +485,14 @@ class IPFSHLSPlayer {
       }
     }
     
-    // Fall back to extension-based detection for non-IPFS URLs
-    if (!sourceType && options.src) {
-      sourceType = this.detectSourceType(options.src);
-    }
-    
     // Determine which player to use based on capabilities
-    const strategy = this.getPlayerStrategy(options.src, sourceType);
+    // Use options.type which has the detected type
+    const strategy = this.getPlayerStrategy(options.src, options.type || sourceType);
     
-    const config = window.ipfsHLSPlayerConfig || {};
     if (config.debug) {
       console.log('IPFSHLSPlayer: Player strategy:', strategy, 'for', options.src);
+      console.log('IPFSHLSPlayer: Final sourceType before player init:', sourceType);
+      console.log('IPFSHLSPlayer: Final options.type before player init:', options.type);
     }
     
     // Route to appropriate player implementation
@@ -472,7 +504,7 @@ class IPFSHLSPlayer {
   }
   
   /**
-   * Initialize a native HTML5 player (for Safari HLS)
+   * Initialize a native HTML5 player for browsers requiring native HLS
    * @param {HTMLVideoElement} element - Video element to enhance
    * @param {Object} options - Player configuration options
    * @returns {Object} Native player wrapper with Video.js-compatible API
@@ -491,6 +523,11 @@ class IPFSHLSPlayer {
     
     if (config.debug) {
       console.log('IPFSHLSPlayer: Initializing native player for:', options.src);
+      console.log('IPFSHLSPlayer: Options passed to native player:', {
+        src: options.src,
+        type: options.type,
+        preload: options.preload
+      });
       console.log('IPFSHLSPlayer: Element state:', {
         tagName: element.tagName,
         id: element.id,
@@ -509,53 +546,80 @@ class IPFSHLSPlayer {
     // Configure native video element
     element.controls = true;
     
-    // Set default preload if not specified (important for Safari HLS)
+    // Set default preload if not specified (important for native HLS)
     element.preload = options.preload || 'metadata';
     
     if (config.debug) {
       console.log('IPFSHLSPlayer: Set preload to:', element.preload);
     }
     
-    if (options.src) {
+    // Log current element state before setting src
+    if (config.debug) {
+      console.log('IPFSHLSPlayer: Element state BEFORE src set:', {
+        currentSrc: element.src,
+        readyState: element.readyState,
+        networkState: element.networkState,
+        controls: element.controls,
+        preload: element.preload
+      });
+    }
+    
+    // Set src first (if not already set) - critical for native HLS initialization
+    if (options.src && !element.src) {
+      element.src = options.src;
+      if (config.debug) {
+        console.log('IPFSHLSPlayer: Setting src on element (was missing):', options.src);
+      }
+    } else if (options.src && element.src !== options.src) {
       element.src = options.src;
       
       if (config.debug) {
-        console.log('IPFSHLSPlayer: Set src, element state now:', {
-          src: element.src,
-          readyState: element.readyState,
-          networkState: element.networkState
-        });
+        console.log('IPFSHLSPlayer: Changed src from', element.src, 'to', options.src);
       }
-      
-      // For HLS content in Safari, we need to explicitly trigger load
-      // This ensures Safari's HLS subsystem initializes properly
-      const isHLS = this.isHLSContent(options.src, options.type);
+    } else {
       if (config.debug) {
-        console.log('IPFSHLSPlayer: Is HLS content?', isHLS, 'Type:', options.type);
+        console.log('IPFSHLSPlayer: Src already set, not changing:', element.src);
       }
+    }
+    
+    // Log state after setting src
+    if (config.debug) {
+      console.log('IPFSHLSPlayer: Element state AFTER src set:', {
+        src: element.src,
+        readyState: element.readyState,
+        networkState: element.networkState,
+        controls: element.controls
+      });
+    }
       
-      if (isHLS) {
-        // Defensive check to ensure element is still a video element
-        if (element && element.tagName === 'VIDEO' && typeof element.load === 'function') {
-          if (config.debug) {
-            console.log('IPFSHLSPlayer: Calling load() for HLS content');
-          }
-          element.load();
-          if (config.debug) {
-            console.log('IPFSHLSPlayer: After load(), element state:', {
-              readyState: element.readyState,
-              networkState: element.networkState,
-              error: element.error
-            });
-          }
-        } else {
-          if (config.debug) {
-            console.warn('IPFSHLSPlayer: Cannot call load() - element check failed');
-          }
+    // For HLS content in native players, we need to explicitly trigger load
+    // This ensures the native HLS subsystem initializes properly
+    const isHLS = this.isHLSContent(options.src, options.type);
+    if (config.debug) {
+      console.log('IPFSHLSPlayer: Is HLS content?', isHLS, 'Type:', options.type);
+    }
+      
+    if (isHLS) {
+      // Defensive check to ensure element is still a video element
+      if (element && element.tagName === 'VIDEO' && typeof element.load === 'function') {
+        if (config.debug) {
+          console.log('IPFSHLSPlayer: Calling load() for HLS content');
+        }
+        element.load();
+        if (config.debug) {
+          console.log('IPFSHLSPlayer: After load(), element state:', {
+            readyState: element.readyState,
+            networkState: element.networkState,
+            error: element.error
+          });
+        }
+      } else {
+        if (config.debug) {
+          console.warn('IPFSHLSPlayer: Cannot call load() - element check failed');
         }
       }
     }
-    // Safari doesn't use type attribute for native playback - it figures it out from the URL/content
+    // Native players can use type attribute but don't require it - they can figure it out from URL/content
     
     // Apply options
     if (options.poster) element.poster = options.poster;
@@ -563,11 +627,35 @@ class IPFSHLSPlayer {
     if (options.muted) element.muted = true;
     if (options.loop) element.loop = true;
     
-    // Apply CSS for consistent styling
-    element.classList.add('video-js', 'vjs-default-skin');
+    // Don't apply Video.js CSS classes to native players - they break native controls
+    // Instead, add a native player class for any custom styling needs
+    element.classList.add('ipfs-native-player');
     
     // Mark as enhanced
     element.dataset.ipfsEnhanced = 'true';
+    
+    // Set ready state when video metadata is loaded
+    const setReadyOnLoad = () => {
+      this.setLoadingState(element, 'ready');
+      if (config.debug) {
+        console.log('IPFSHLSPlayer: Native player ready, clearing loading state');
+      }
+    };
+    
+    // Check if already loaded
+    if (element.readyState >= 1) {
+      setReadyOnLoad();
+    } else {
+      element.addEventListener('loadedmetadata', setReadyOnLoad, { once: true });
+    }
+    
+    // Handle errors
+    element.addEventListener('error', () => {
+      this.setLoadingState(element, 'error');
+      if (config.debug) {
+        console.error('IPFSHLSPlayer: Native player error:', element.error);
+      }
+    }, { once: true });
     
     // Add debug event listeners if in debug mode
     if (config.debug) {
@@ -584,6 +672,7 @@ class IPFSHLSPlayer {
         });
       });
     }
+    
     
     // Create wrapper with Video.js-compatible API
     const wrapper = {
@@ -682,7 +771,17 @@ class IPFSHLSPlayer {
     element._ipfsHLSPlayer = wrapper;
     
     if (config.debug) {
-      console.log('IPFSHLSPlayer: Native player initialized successfully');
+      console.log('IPFSHLSPlayer: Native player initialized successfully', {
+        elementId: element.id,
+        src: element.src,
+        readyState: element.readyState,
+        networkState: element.networkState,
+        duration: element.duration,
+        paused: element.paused,
+        controls: element.controls,
+        hasWrapper: !!wrapper,
+        wrapperMethods: Object.keys(wrapper)
+      });
     }
     
     return wrapper;
@@ -735,6 +834,24 @@ class IPFSHLSPlayer {
     
     // Always initialize quality levels so it can track them as they load
     player.qualityLevels();
+    
+    // Set ready state when player is ready
+    player.ready(() => {
+      this.setLoadingState(element, 'ready');
+      const config = window.ipfsHLSPlayerConfig || {};
+      if (config.debug) {
+        console.log('IPFSHLSPlayer: Video.js player ready, clearing loading state');
+      }
+    });
+    
+    // Handle errors
+    player.on('error', () => {
+      this.setLoadingState(element, 'error');
+      const config = window.ipfsHLSPlayerConfig || {};
+      if (config.debug) {
+        console.error('IPFSHLSPlayer: Video.js player error:', player.error());
+      }
+    });
     
     // Set source if provided
     if (options.src) {
@@ -817,6 +934,85 @@ class IPFSHLSPlayer {
   }
   
   /**
+   * Extract type hints from URL query parameters
+   * @param {string} url - Video source URL
+   * @returns {string|null} MIME type hint or null
+   */
+  static extractTypeFromURL(url) {
+    if (!url) return null;
+    
+    try {
+      const urlObj = new URL(url, window.location.href); // Handle relative URLs
+      
+      // Check for common type parameters
+      const typeParam = urlObj.searchParams.get('type') || 
+                       urlObj.searchParams.get('format') ||
+                       urlObj.searchParams.get('mime') ||
+                       urlObj.searchParams.get('content-type');
+      
+      if (!typeParam) return null;
+      
+      // Normalize common variations
+      const paramLower = typeParam.toLowerCase();
+      
+      // HLS variations
+      if (paramLower.includes('hls') || paramLower === 'm3u8' || paramLower === 'm3u') {
+        return 'application/x-mpegURL';
+      }
+      
+      // DASH variations
+      if (paramLower.includes('dash') || paramLower === 'mpd') {
+        return 'application/dash+xml';
+      }
+      
+      // MP4 variations
+      if (paramLower.includes('mp4') || paramLower === 'm4v') {
+        return 'video/mp4';
+      }
+      
+      // WebM
+      if (paramLower.includes('webm')) {
+        return 'video/webm';
+      }
+      
+      // MOV/QuickTime
+      if (paramLower.includes('mov') || paramLower.includes('quicktime')) {
+        return 'video/quicktime';
+      }
+      
+      // If it looks like a MIME type already, return it
+      if (paramLower.includes('/')) {
+        return typeParam;
+      }
+      
+      return null;
+    } catch (e) {
+      // Invalid URL, ignore
+      return null;
+    }
+  }
+  
+  /**
+   * Check if content detection should be performed
+   * @param {string} src - Video source URL
+   * @param {string} type - Existing MIME type (if any)
+   * @returns {boolean} True if content detection should be performed
+   */
+  static shouldDetectContent(src, type) {
+    // Already have type? No need to detect
+    if (type) return false;
+    
+    // No source? Can't detect
+    if (!src) return false;
+    
+    // Check if URL has a recognized video extension
+    const hasExtension = /\.(m3u8|m3u|mpd|mp4|m4v|webm|ogg|ogv|mov|avi|mkv|flv|ts|wmv|3gp)$/i.test(src);
+    
+    // If no recognized extension, we should detect content
+    return !hasExtension;
+  }
+  
+  /**
    * Detect video source type from URL
    * @param {string} src - Video source URL
    * @returns {string|null} MIME type or null if unknown
@@ -825,10 +1021,22 @@ class IPFSHLSPlayer {
     if (!src) return null;
     
     const srcLower = src.toLowerCase();
-    if (srcLower.includes('.m3u8')) return 'application/x-mpegURL';
-    if (srcLower.includes('.mp4')) return 'video/mp4';
-    if (srcLower.includes('.webm')) return 'video/webm';
-    if (srcLower.includes('.ogg') || srcLower.includes('.ogv')) return 'video/ogg';
+    
+    // HLS/Streaming formats
+    if (srcLower.match(/\.(m3u8|m3u)$/)) return 'application/x-mpegURL';
+    if (srcLower.match(/\.mpd$/)) return 'application/dash+xml';
+    
+    // Common video formats
+    if (srcLower.match(/\.(mp4|m4v)$/)) return 'video/mp4';
+    if (srcLower.match(/\.webm$/)) return 'video/webm';
+    if (srcLower.match(/\.(ogg|ogv)$/)) return 'video/ogg';
+    if (srcLower.match(/\.mov$/)) return 'video/quicktime';
+    if (srcLower.match(/\.avi$/)) return 'video/x-msvideo';
+    if (srcLower.match(/\.mkv$/)) return 'video/x-matroska';
+    if (srcLower.match(/\.flv$/)) return 'video/x-flv';
+    if (srcLower.match(/\.ts$/)) return 'video/mp2t';
+    if (srcLower.match(/\.wmv$/)) return 'video/x-ms-wmv';
+    if (srcLower.match(/\.3gp$/)) return 'video/3gpp';
     
     return null; // Let browser detect type
   }
@@ -856,8 +1064,8 @@ class IPFSHLSPlayer {
     }
     
     try {
-      // Apply Video.js classes and ensure wrapper
-      this.applyVideoJSClasses(video, options);
+      // Don't apply Video.js classes here - let each player type handle its own styling
+      // this.applyVideoJSClasses(video, options); // Removed - causes issues with native players
       this.ensureVideoWrapper(video);
       
       // Extract options from video element
@@ -871,6 +1079,36 @@ class IPFSHLSPlayer {
         ...options
       };
       
+      // Native HLS browsers: For extensionless URLs without type, detect content type
+      const caps = this.detectCapabilities();
+      if (!elementOptions.type && elementOptions.src && caps.hasNativeHLS && !caps.canOverrideNativeHLS) {
+        const hasExtension = /\.\w{2,4}($|\?)/.test(elementOptions.src);
+        
+        if (!hasExtension) {
+          // Browsers with native HLS need to detect content type for proper initialization
+          if (window.ipfsHLSPlayerConfig?.debug) {
+            console.log('IPFSHLSPlayer: Native HLS browser - detecting content type for:', elementOptions.src);
+          }
+          
+          // Try to detect if it's HLS
+          try {
+            const detectedType = await this.detectFromContent(elementOptions.src);
+            if (detectedType) {
+              elementOptions.type = detectedType;
+              if (window.ipfsHLSPlayerConfig?.debug) {
+                console.log('IPFSHLSPlayer: Native HLS browser - detected type:', detectedType);
+              }
+            }
+          } catch (error) {
+            if (window.ipfsHLSPlayerConfig?.debug) {
+              console.warn('IPFSHLSPlayer: Native HLS browser - detection failed:', error);
+            }
+          }
+          
+          // Don't remove src from video element - native players need it present for initialization
+        }
+      }
+      
       // Initialize player
       const player = await this.initializePlayer(video, elementOptions);
       
@@ -881,6 +1119,8 @@ class IPFSHLSPlayer {
       
     } catch (error) {
       console.error('IPFSHLSPlayer: Enhancement failed for video:', video.id || 'no-id', error);
+      // Set error state to show video anyway as fallback
+      this.setLoadingState(video, 'error');
       throw error;
     }
   }
@@ -957,6 +1197,33 @@ class IPFSHLSPlayer {
   }
 
   /**
+   * Manage loading state transitions
+   * @param {HTMLVideoElement} video - Video element
+   * @param {string} state - State to transition to: 'loading', 'ready', 'error'
+   */
+  static setLoadingState(video, state) {
+    const wrapper = video.closest('.ipfs-video-container');
+    if (!wrapper) return;
+    
+    // Remove all state classes
+    wrapper.classList.remove('ipfs-video-loading', 'ipfs-video-ready', 'ipfs-video-error');
+    
+    // Add the new state class
+    if (state === 'loading') {
+      wrapper.classList.add('ipfs-video-loading');
+    } else if (state === 'ready') {
+      wrapper.classList.add('ipfs-video-ready');
+    } else if (state === 'error') {
+      wrapper.classList.add('ipfs-video-error');
+    }
+    
+    const config = window.ipfsHLSPlayerConfig || {};
+    if (config.debug) {
+      console.log(`IPFSHLSPlayer: Set loading state to '${state}' for video:`, video.id || 'no-id');
+    }
+  }
+  
+  /**
    * Ensure video has proper wrapper structure for Video.js
    * @param {HTMLVideoElement} video - Video element
    * @returns {HTMLElement} Wrapper element
@@ -971,15 +1238,15 @@ class IPFSHLSPlayer {
     const existingWrapper = video.closest('.ipfs-video-container');
     
     if (existingWrapper) {
-      // Existing wrapper found, just add player class
-      existingWrapper.classList.add('ipfs-hls-player');
+      // Existing wrapper found, just add player class and loading state
+      existingWrapper.classList.add('ipfs-hls-player', 'ipfs-video-loading');
       return existingWrapper;
     }
     
     try {
       // Create universal wrapper for standalone videos
       const wrapper = document.createElement('div');
-      wrapper.className = 'ipfs-video-container ipfs-hls-player';
+      wrapper.className = 'ipfs-video-container ipfs-hls-player ipfs-video-loading';
       
       // Safely insert wrapper before video and move video inside
       const parent = video.parentNode;
@@ -988,7 +1255,7 @@ class IPFSHLSPlayer {
       
       const config = window.ipfsHLSPlayerConfig || {};
       if (config.debug) {
-        console.log('IPFSHLSPlayer: Created universal wrapper for standalone video:', video.id || 'no-id');
+        console.log('IPFSHLSPlayer: Created universal wrapper with loading state for video:', video.id || 'no-id');
       }
       
       return wrapper;
@@ -1006,7 +1273,8 @@ class IPFSHLSPlayer {
    */
   static async enhanceStaticVideos(container = document) {
     const config = window.ipfsHLSPlayerConfig || {};
-    const videos = container.querySelectorAll('video:not([data-ipfs-enhanced])');
+    // Skip videos that are already enhanced or are Video.js tech elements
+    const videos = container.querySelectorAll('video:not([data-ipfs-enhanced]):not([id$="_html5_api"])');
     const players = [];
     
     if (config.debug) {
