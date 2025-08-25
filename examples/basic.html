@@ -20,10 +20,13 @@
             color: #333;
         }
         .video-container {
-            background: #000;
-            overflow: hidden;
-            max-width: 800px;  /* Apply width constraints to container, not video */
-            margin: 0 auto;    /* Center the constrained container */
+            /* Container for video - must have dimensions for Safari */
+            max-width: 800px;
+            width: 100%;
+            aspect-ratio: 16/9;  /* Establish aspect ratio */
+            background: #000;    /* Black background for letterboxing */
+            margin: 0 auto;
+            position: relative;  /* For absolute positioning of video */
         }
         .controls {
             margin-top: 20px;
@@ -112,7 +115,7 @@
             // Create fresh video element
             const video = document.createElement('video');
             video.id = 'my-video';
-            video.style.width = '100%';
+            // Don't set inline styles - player handles all sizing
             container.appendChild(video);
             
             try {

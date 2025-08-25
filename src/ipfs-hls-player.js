@@ -4,7 +4,7 @@
  * 
  * @author Mark Giles
  * @license MIT
- * @version 1.0.0
+ * @version 1.2.0
  * 
  * This player solves the fundamental incompatibility between standard HLS 
  * (which uses relative paths) and IPFS (which requires absolute CID-based URLs).
@@ -89,15 +89,21 @@ class IPFSHLSPlayer {
     const config = window.ipfsHLSPlayerConfig || {};
     
     try {
-      console.log('IPFSHLSPlayer: Starting type detection for:', url);
+      if (config.debug) {
+        console.log('IPFSHLSPlayer: Starting type detection for:', url);
+      }
       
       // Try Range request first (most efficient)
-      console.log('IPFSHLSPlayer: Attempting Range request...');
+      if (config.debug) {
+        console.log('IPFSHLSPlayer: Attempting Range request...');
+      }
       let response = await fetch(url, {
         headers: { 'Range': 'bytes=0-200' },
         mode: 'cors'
       });
-      console.log('IPFSHLSPlayer: Range request completed, status:', response.status);
+      if (config.debug) {
+        console.log('IPFSHLSPlayer: Range request completed, status:', response.status);
+      }
       
       // If Range not supported (416) or other error, try without Range
       if (response.status === 416 || !response.ok) {

@@ -1,10 +1,21 @@
 # IPFS HLS Player
 
-A Video.js-based HLS player optimized for IPFS-hosted video content. This player provides a clean, pre-configured Video.js setup that works seamlessly with HLS streams that have been properly transcoded for IPFS compatibility.
+A complete video player for IPFS-hosted content. This all-in-one solution handles HLS streams, MP4, MOV, WebM, and other formats with automatic enhancement, seamless loading, and intelligent fallback to native players when optimal.
 
-## What This Is
+**Universal Format Support** - HLS, MP4, MOV, WebM, and more  
+**Automatic Type Detection** - Works with extensionless IPFS CIDs  
+**Seamless Loading** - No flash or layout shift  
+**Cross-Browser** - Works everywhere, including Safari  
+**Zero Configuration** - Just add to your page and it works  
+**Production Ready** - Used in real IPFS applications  
 
-This player is a **playback solution** for HLS streams that have already been prepared for IPFS hosting. The key innovation that makes IPFS HLS possible happens during the transcoding process, where standard HLS playlists (with relative paths) are converted to use absolute IPFS gateway URLs.
+## What This Does
+
+This player solves the fundamental challenges of serving video from IPFS:
+1. **HLS Compatibility**: Handles IPFS URLs in HLS playlists
+2. **Type Detection**: Identifies formats without file extensions
+3. **Safari Support**: Automatically uses native player when optimal
+4. **Professional UX**: Smooth loading with no visual glitches
 
 ## The IPFS HLS Challenge
 
@@ -41,8 +52,12 @@ This player is optimized to play these IPFS-hosted HLS streams.
 ## Features
 
 - **IPFS-Optimized**: Pre-configured for IPFS-hosted HLS streams
-- **Quality Selector**: Manual quality selection UI for HLS streams
+- **Quality Selector**: Manual quality selection UI for HLS streams (Chrome/Firefox)
 - **Auto-Enhancement**: Automatically upgrades video elements
+- **Seamless Loading**: No flash or layout shift during initialization
+- **Universal Support**: Works with HLS, MP4, MOV, WebM across all browsers
+- **Intelligent Detection**: Automatic format detection via magic bytes
+- **Native Fallback**: Seamlessly uses native players when optimal
 - **Responsive**: Mobile-friendly controls and layouts
 - **Customizable**: Clean styling with CSS variables
 - **Vue Integration**: Optional Vue.js mixin included
@@ -232,6 +247,130 @@ Enhance all unenhanced videos in a container.
 
 **Returns:** Promise<Array> of player instances
 
+## Seamless Loading Experience
+
+The player provides a completely seamless initialization with no visual jumps or layout shifts:
+
+### How It Works
+1. **Preemptive Sizing**: CSS immediately establishes 16:9 aspect ratio for all videos
+2. **Hidden Initial State**: Videos are hidden while enhancement occurs
+3. **Loading Indicator**: Spinner shows during player initialization
+4. **Smooth Reveal**: Videos fade in when ready
+
+### Loading States
+- **`ipfs-video-loading`**: Shows spinner, hides video
+- **`ipfs-video-ready`**: Video enhanced and ready, fades in smoothly
+- **`ipfs-video-error`**: Fallback state if enhancement fails
+
+### CSS Requirements
+**Important**: Don't apply generic `video` styles in your CSS. The player handles all sizing:
+
+```css
+/* DON'T do this */
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* DO this - containers need explicit dimensions */
+.my-video-container {
+  max-width: 800px;
+  width: 100%;           /* Important for Safari */
+  aspect-ratio: 16/9;    /* Prevents fullscreen issues */
+  margin: 0 auto;
+}
+```
+
+**Safari Note**: Containers must have explicit `width` and `aspect-ratio` to prevent fullscreen behavior when creating videos dynamically.
+
+### Benefits
+- **Zero layout shift** - Space reserved from first paint
+- **No flash of unstyled content** - Videos hidden until ready
+- **Professional appearance** - Smooth transitions and loading feedback
+- **Consistent sizing** - 16:9 aspect ratio maintained throughout
+
+## Philosophy: Pure Capability-Based Player Selection
+
+This player uses **pure capability detection**, not browser sniffing. Every decision is based on detected capabilities, ensuring the player works correctly on any browser - current or future - without modification.
+
+### How It Works
+
+Player selection is determined by:
+1. **Native HLS Support**: Can the browser play HLS natively?
+2. **MediaSource Extensions (MSE)**: Does the browser support MSE for JavaScript-based playback?
+3. **Override Capability**: Can Video.js override the native implementation?
+
+### Self-Contained Type Detection
+
+The player is fully self-contained and can intelligently detect video types without requiring type attributes. While type attributes are respected if provided (for performance), the player can determine the correct type through multiple methods:
+
+#### Detection Hierarchy (in order of priority)
+
+1. **Explicit Type** (fastest)
+   ```html
+   <video src="video.m3u8" type="application/x-mpegURL">
+   ```
+   If provided, the type is used immediately - no detection needed.
+
+2. **URL Query Parameters**
+   ```
+   https://example.com/video?type=video/mp4
+   ```
+   Type hints embedded in the URL are extracted and used.
+
+3. **File Extensions**
+   ```
+   .m3u8 → application/x-mpegURL
+   .mp4  → video/mp4
+   .webm → video/webm
+   .mov  → video/mp4 (normalized)
+   ```
+   Common extensions are mapped to MIME types.
+
+4. **Magic Byte Detection** (universal fallback)
+   ```
+   #EXTM3U     → HLS Playlist
+   ftyp box    → MP4/MOV/QuickTime
+   EBML header → WebM/Matroska
+   OggS        → Ogg Video
+   ```
+   For extensionless URLs (like IPFS CIDs), the player fetches the first 200 bytes and identifies the format by its binary signature.
+
+#### Key Points
+
+- **Type is optional**: The player works perfectly without type attributes
+- **Type is respected**: If you provide a type, it's used (no detection overhead)
+- **Universal compatibility**: Works with any URL format - extensions, extensionless, or query params
+- **Performance optimized**: Detection only runs when needed
+- **Native player support**: Both native and Video.js players benefit from type detection
+
+### Player Strategy
+
+```javascript
+// Decision tree (no browser names, just capabilities):
+if (content is HLS) {
+  if (has native HLS && cannot override) → Use native player
+  else if (has MSE) → Use Video.js with HLS
+  else if (has native HLS) → Use native player
+  else → Try Video.js anyway
+} else {
+  → Use Video.js (handles all other formats)
+}
+```
+
+### Browser Compatibility Notes
+
+#### Browsers with Native HLS
+Some browsers (e.g., Safari on macOS/iOS) have native HLS support that cannot be overridden by Video.js 8.x. This is automatically detected via capability checks:
+- Has native HLS support: ✓
+- Has MediaSource Extensions: ✓
+- Can override native: ✗
+
+In these cases, the native player is used automatically, ensuring proper playback without any browser-specific code.
+
+#### Why Native Players Are Sometimes Used
+When Video.js 8.x cannot properly override a browser's native HLS implementation (a technical limitation of Video.js), the player automatically uses native playback. This ensures the best possible user experience regardless of browser.
+
 ## Configuration
 
 ### Global Configuration
@@ -307,36 +446,38 @@ The player uses the `loadstart` event for perfect timing:
 
 - Chrome 60+
 - Firefox 55+
-- Safari 11+ (⚠️ HLS not supported - see Safari Limitations below)
+- Safari 11+ (HLS via native player)
 - Edge 79+
-- iOS Safari 11+ (⚠️ HLS not supported, limited MSE support)
+- iOS Safari 11+ (HLS via native player)
 - Chrome for Android
 
-### Safari Limitations
+### Safari & Native HLS Support
 
-**Important**: Video.js 8.x HLS playback is **incompatible with Safari**. This is a known Video.js issue, not specific to this player.
+The player automatically detects browser capabilities and selects the best playback method:
 
-#### What Works in Safari
-- ✅ MP4 videos (with type detection)
-- ✅ WebM videos (if Safari supports the codec)
-- ✅ Other standard video formats
-- ✅ All non-HLS features of the player
+#### Safari HLS Playback
+- ✅ **HLS streams work automatically** - Uses Safari's native HLS player
+- ✅ **MP4/MOV/WebM videos** - All standard formats supported
+- ✅ **Seamless fallback** - No configuration needed
+- ⚠️ **Limited features** - Quality selector not available with native player
 
-#### What Doesn't Work
-- ❌ HLS streams (.m3u8) via Video.js
-- ❌ Quality selector for HLS
-- ❌ Any Video.js HLS features
+#### How It Works
+1. **Capability Detection**: The player detects if the browser has native HLS but Video.js can't override it (Safari's case)
+2. **Automatic Selection**: For HLS content, Safari uses its native player with standard controls
+3. **Other Formats**: MP4, MOV, and WebM use Video.js for consistent experience
 
-#### Safari HLS Options
-If you need HLS in Safari, consider these alternatives:
+#### Feature Comparison
 
-1. **Use MP4/WebM formats instead** - Best compatibility
-2. **Native HTML5 video** - Safari's native HLS works but lacks Video.js features
-3. **Wait for Video.js 9.x** - Future versions may fix Safari compatibility
-4. **Alternative players** - Some players like Shaka Player may work differently with Safari
+| Feature | Chrome/Firefox (Video.js) | Safari (Native HLS) |
+|---------|--------------------------|-------------------|
+| HLS Playback |        ✅           |       ✅          |
+| Quality Selector |     ✅          |        ❌         |
+| Custom Controls |      ✅          |         ❌        |
+| Adaptive Bitrate |      ✅         |    ✅ (automatic) |
+| Type Detection |        ✅         |       ✅          |
 
 #### Technical Background
-Video.js 8.x attempts to override Safari's native HLS support to provide consistent cross-browser behavior, but this override is broken. The VHS (Video.js HTTP Streaming) engine has fundamental incompatibilities with Safari's media handling.
+Video.js 8.x cannot properly override Safari's native HLS implementation. Instead of fighting this limitation, the player intelligently uses Safari's native capabilities, ensuring HLS content always plays correctly.
 
 ## Troubleshooting
 
@@ -363,14 +504,14 @@ If videos fail to play with IPFS CIDs:
 - Ensure your gateway properly sets Content-Type headers for video files
 - For HLS streams without .m3u8 extension, always specify `type: 'application/x-mpegURL'`
 
-### Safari HLS Incompatibility
-**HLS streams do not work in Safari with Video.js 8.x** - This is a known limitation.
+### Safari HLS Playback
+HLS streams work automatically in Safari using the native player.
 
-If you encounter HLS playback issues in Safari:
-- This is expected behavior - Video.js HLS is incompatible with Safari
-- Use MP4 or WebM formats for Safari compatibility
-- See the [Safari Limitations](#safari-limitations) section for alternatives
-- Test in Chrome or Firefox to verify your HLS stream works correctly
+If you encounter issues with HLS in Safari:
+- Verify the HLS playlist uses absolute IPFS URLs
+- Check that segments are accessible via the gateway
+- Native player controls will be used (quality selector unavailable)
+- Test in Chrome or Firefox to compare Video.js features
 
 ### "Player Already Initialized" Warning
 When reusing video elements:

@@ -201,10 +201,7 @@ video:not([data-ipfs-enhanced="true"]):not([id$="_html5_api"]) {
   overflow: hidden;
 }
 
-/* Native player container styling - additional styles for enhanced players */
-.ipfs-video-container.ipfs-hls-player {
-  /* Base styles already applied by .ipfs-video-container */
-}
+/* Enhanced player container - base styles inherited from .ipfs-video-container */
 
 /* Native player sizing - proper letterboxing with object-fit */
 .ipfs-native-player {
@@ -235,10 +232,6 @@ video:not([data-ipfs-enhanced="true"]):not([id$="_html5_api"]) {
 }
 
 /* Loading State Styles */
-/* Initial loading state - hide video, show spinner */
-.ipfs-video-container.ipfs-video-loading {
-  /* Aspect ratio from base class handles sizing */
-}
 
 .ipfs-video-container.ipfs-video-loading video {
   visibility: hidden;
