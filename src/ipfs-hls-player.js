@@ -4,7 +4,7 @@
  * 
  * @author Mark Giles
  * @license MIT
- * @version 1.2.0
+ * @version 1.2.1
  * 
  * This player solves the fundamental incompatibility between standard HLS 
  * (which uses relative paths) and IPFS (which requires absolute CID-based URLs).
@@ -335,22 +335,79 @@ class IPFSHLSPlayer {
   
   /**
    * Check if Video.js can successfully override native HLS
-   * Some browsers' native HLS cannot be properly overridden by Video.js
+   * Some browsers have known issues where Video.js cannot override their native HLS
    * @returns {boolean} True if override will work
    */
   static canOverrideNativeHLS() {
     // If no native HLS, override isn't needed
     if (!this.hasNativeHLSSupport()) return true;
     
-    // Browsers with both native HLS and MSE often cannot have their
-    // native implementation overridden by Video.js 8.x
-    // This is a technical limitation of the Video.js HLS implementation
-    if (this.hasNativeHLSSupport() && this.hasMSESupport()) {
-      // Conservative approach: assume override won't work
-      // This detection is purely capability-based
-      return false;
+    // Define known browser-specific incompatibilities
+    // Each entry documents a specific browser issue that prevents Video.js override
+    const knownIncompatibilities = [
+      {
+        name: 'Safari/WebKit',
+        reason: 'Video.js 8.x cannot reliably override Safari native HLS implementation',
+        detect: () => {
+          // Multiple detection methods for Safari/WebKit browsers
+          // Using various webkit-specific properties that Safari has
+          
+          // Method 1: Check for webkit fullscreen APIs (most common)
+          const hasWebkitFullscreen = 'webkitEnterFullscreen' in HTMLVideoElement.prototype ||
+                                      'webkitEnterFullScreen' in HTMLVideoElement.prototype;
+          
+          // Method 2: Check for webkit-specific video properties
+          const hasWebkitVideoProps = 'webkitSupportsFullscreen' in HTMLVideoElement.prototype ||
+                                      'webkitDisplayingFullscreen' in HTMLVideoElement.prototype;
+          
+          // Method 3: Check for Safari-specific properties (not in Chrome)
+          const hasSafariSpecific = 'webkitConvertPointFromPageToNode' in window ||
+                                    (window.safari && typeof window.safari === 'object');
+          
+          // Method 4: Check if it's not Chrome (Chrome has webkit but works fine)
+          const isNotChrome = !window.chrome && !window.navigator.userAgent.includes('Chrome');
+          
+          // Safari detection: Has webkit properties AND is not Chrome
+          const isSafari = (hasWebkitFullscreen || hasWebkitVideoProps) && 
+                          (hasSafariSpecific || isNotChrome);
+          
+          if (window.ipfsHLSPlayerConfig?.debug && isSafari) {
+            console.log('IPFSHLSPlayer: Safari detection details:', {
+              hasWebkitFullscreen,
+              hasWebkitVideoProps,
+              hasSafariSpecific,
+              isNotChrome
+            });
+          }
+          
+          return isSafari;
+        }
+      }
+      // Add more browser-specific incompatibilities here as they are discovered:
+      // {
+      //   name: 'BrowserName',
+      //   reason: 'Specific issue description',
+      //   detect: () => { return 'browserSpecificAPI' in window; }
+      // }
+    ];
+    
+    // Check each known incompatibility
+    for (const incompatibility of knownIncompatibilities) {
+      try {
+        if (incompatibility.detect()) {
+          const config = window.ipfsHLSPlayerConfig || {};
+          if (config.debug) {
+            console.log(`IPFSHLSPlayer: Cannot override native HLS - ${incompatibility.name}: ${incompatibility.reason}`);
+          }
+          return false;
+        }
+      } catch (e) {
+        // If detection fails, continue to next check
+        continue;
+      }
     }
     
+    // No known incompatibilities detected - override should work
     return true;
   }
   

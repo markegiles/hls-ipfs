@@ -289,16 +289,18 @@ video {
 - **Professional appearance** - Smooth transitions and loading feedback
 - **Consistent sizing** - 16:9 aspect ratio maintained throughout
 
-## Philosophy: Pure Capability-Based Player Selection
+## Philosophy: Capability-Based with Browser-Specific Workarounds
 
-This player uses **pure capability detection**, not browser sniffing. Every decision is based on detected capabilities, ensuring the player works correctly on any browser - current or future - without modification.
+This player primarily uses capability detection but includes specific browser detection where necessary to work around known limitations. This pragmatic approach ensures reliable playback across all browsers.
 
 ### How It Works
 
 Player selection is determined by:
 1. **Native HLS Support**: Can the browser play HLS natively?
 2. **MediaSource Extensions (MSE)**: Does the browser support MSE for JavaScript-based playback?
-3. **Override Capability**: Can Video.js override the native implementation?
+3. **Browser-Specific Limitations**: Are there known issues that require browser-specific handling?
+   - Safari/WebKit browsers are explicitly detected due to Video.js 8.x limitations
+   - The detection is scalable to add other browsers if similar issues arise
 
 ### Self-Contained Type Detection
 
@@ -360,13 +362,16 @@ if (content is HLS) {
 
 ### Browser Compatibility Notes
 
-#### Browsers with Native HLS
-Some browsers (e.g., Safari on macOS/iOS) have native HLS support that cannot be overridden by Video.js 8.x. This is automatically detected via capability checks:
-- Has native HLS support: ✓
-- Has MediaSource Extensions: ✓
-- Can override native: ✗
+#### Safari/WebKit Special Handling
+Safari on macOS/iOS has native HLS support that cannot be reliably overridden by Video.js 8.x. The player explicitly detects Safari browsers using WebKit-specific properties and automatically uses the native player for HLS content.
 
-In these cases, the native player is used automatically, ensuring proper playback without any browser-specific code.
+**Detection Method:**
+- Checks for WebKit-specific APIs (`webkitEnterFullscreen`, `webkitSupportsFullscreen`)
+- Verifies Safari-specific properties (`window.safari` object)
+- Excludes Chrome (which also has some WebKit properties but works fine with Video.js)
+
+**Why Special Handling?**
+This is a known limitation of Video.js 8.x with Safari. Rather than attempting to override Safari's native HLS (which causes playback issues), the player intelligently uses Safari's native capabilities.
 
 #### Why Native Players Are Sometimes Used
 When Video.js 8.x cannot properly override a browser's native HLS implementation (a technical limitation of Video.js), the player automatically uses native playback. This ensures the best possible user experience regardless of browser.

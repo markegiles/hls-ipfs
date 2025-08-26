@@ -73978,12 +73978,12 @@ var update = injectStylesIntoStyleTag_default()(video_js/* default */.A, options
 // EXTERNAL MODULE: ./node_modules/videojs-hls-quality-selector/dist/videojs-hls-quality-selector.js
 var videojs_hls_quality_selector = __webpack_require__(620);
 ;// ./src/ipfs-hls-player.js
-function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
 function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
 function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
 function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
 function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
 function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
@@ -74000,7 +74000,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
  * 
  * @author Mark Giles
  * @license MIT
- * @version 1.2.0
+ * @version 1.2.1
  * 
  * This player solves the fundamental incompatibility between standard HLS 
  * (which uses relative paths) and IPFS (which requires absolute CID-based URLs).
@@ -74346,7 +74346,7 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
 
     /**
      * Check if Video.js can successfully override native HLS
-     * Some browsers' native HLS cannot be properly overridden by Video.js
+     * Some browsers have known issues where Video.js cannot override their native HLS
      * @returns {boolean} True if override will work
      */
   }, {
@@ -74355,14 +74355,67 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
       // If no native HLS, override isn't needed
       if (!this.hasNativeHLSSupport()) return true;
 
-      // Browsers with both native HLS and MSE often cannot have their
-      // native implementation overridden by Video.js 8.x
-      // This is a technical limitation of the Video.js HLS implementation
-      if (this.hasNativeHLSSupport() && this.hasMSESupport()) {
-        // Conservative approach: assume override won't work
-        // This detection is purely capability-based
-        return false;
+      // Define known browser-specific incompatibilities
+      // Each entry documents a specific browser issue that prevents Video.js override
+      var knownIncompatibilities = [{
+        name: 'Safari/WebKit',
+        reason: 'Video.js 8.x cannot reliably override Safari native HLS implementation',
+        detect: function detect() {
+          var _window$ipfsHLSPlayer;
+          // Multiple detection methods for Safari/WebKit browsers
+          // Using various webkit-specific properties that Safari has
+
+          // Method 1: Check for webkit fullscreen APIs (most common)
+          var hasWebkitFullscreen = 'webkitEnterFullscreen' in HTMLVideoElement.prototype || 'webkitEnterFullScreen' in HTMLVideoElement.prototype;
+
+          // Method 2: Check for webkit-specific video properties
+          var hasWebkitVideoProps = 'webkitSupportsFullscreen' in HTMLVideoElement.prototype || 'webkitDisplayingFullscreen' in HTMLVideoElement.prototype;
+
+          // Method 3: Check for Safari-specific properties (not in Chrome)
+          var hasSafariSpecific = 'webkitConvertPointFromPageToNode' in window || window.safari && _typeof(window.safari) === 'object';
+
+          // Method 4: Check if it's not Chrome (Chrome has webkit but works fine)
+          var isNotChrome = !window.chrome && !window.navigator.userAgent.includes('Chrome');
+
+          // Safari detection: Has webkit properties AND is not Chrome
+          var isSafari = (hasWebkitFullscreen || hasWebkitVideoProps) && (hasSafariSpecific || isNotChrome);
+          if ((_window$ipfsHLSPlayer = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer !== void 0 && _window$ipfsHLSPlayer.debug && isSafari) {
+            console.log('IPFSHLSPlayer: Safari detection details:', {
+              hasWebkitFullscreen: hasWebkitFullscreen,
+              hasWebkitVideoProps: hasWebkitVideoProps,
+              hasSafariSpecific: hasSafariSpecific,
+              isNotChrome: isNotChrome
+            });
+          }
+          return isSafari;
+        }
       }
+      // Add more browser-specific incompatibilities here as they are discovered:
+      // {
+      //   name: 'BrowserName',
+      //   reason: 'Specific issue description',
+      //   detect: () => { return 'browserSpecificAPI' in window; }
+      // }
+      ];
+
+      // Check each known incompatibility
+      for (var _i = 0, _knownIncompatibiliti = knownIncompatibilities; _i < _knownIncompatibiliti.length; _i++) {
+        var incompatibility = _knownIncompatibiliti[_i];
+        try {
+          if (incompatibility.detect()) {
+            var config = window.ipfsHLSPlayerConfig || {};
+            if (config.debug) {
+              console.log("IPFSHLSPlayer: Cannot override native HLS - ".concat(incompatibility.name, ": ").concat(incompatibility.reason));
+            }
+            return false;
+          }
+        } catch (e) {
+          // If detection fails, continue to next check
+          continue;
+        }
+      }
+
+      // No known incompatibilities detected - override should work
       return true;
     }
 
@@ -75134,10 +75187,10 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
           elementOptions,
           caps,
           hasExtension,
-          _window$ipfsHLSPlayer,
-          detectedType,
           _window$ipfsHLSPlayer2,
+          detectedType,
           _window$ipfsHLSPlayer3,
+          _window$ipfsHLSPlayer4,
           player,
           _args5 = arguments,
           _t4,
@@ -75188,7 +75241,7 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
                 break;
               }
               // Browsers with native HLS need to detect content type for proper initialization
-              if ((_window$ipfsHLSPlayer = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer !== void 0 && _window$ipfsHLSPlayer.debug) {
+              if ((_window$ipfsHLSPlayer2 = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer2 !== void 0 && _window$ipfsHLSPlayer2.debug) {
                 console.log('IPFSHLSPlayer: Native HLS browser - detecting content type for:', elementOptions.src);
               }
 
@@ -75200,7 +75253,7 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
               detectedType = _context5.v;
               if (detectedType) {
                 elementOptions.type = detectedType;
-                if ((_window$ipfsHLSPlayer2 = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer2 !== void 0 && _window$ipfsHLSPlayer2.debug) {
+                if ((_window$ipfsHLSPlayer3 = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer3 !== void 0 && _window$ipfsHLSPlayer3.debug) {
                   console.log('IPFSHLSPlayer: Native HLS browser - detected type:', detectedType);
                 }
               }
@@ -75209,7 +75262,7 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
             case 5:
               _context5.p = 5;
               _t4 = _context5.v;
-              if ((_window$ipfsHLSPlayer3 = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer3 !== void 0 && _window$ipfsHLSPlayer3.debug) {
+              if ((_window$ipfsHLSPlayer4 = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer4 !== void 0 && _window$ipfsHLSPlayer4.debug) {
                 console.warn('IPFSHLSPlayer: Native HLS browser - detection failed:', _t4);
               }
             case 6:
