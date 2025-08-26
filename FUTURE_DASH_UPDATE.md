@@ -22,6 +22,7 @@ This document outlines the evolution of IPFS HLS Player into a **Universal IPFS 
 
 ### Timeline Estimate
 
+- **Phase 0** (1 week): Repository standardization from ipfs-hls-player to ipfs-player
 - **Phase 1** (2-3 months): Add DASH engine alongside HLS engine
 - **Phase 2** (3-4 months): Unified API with automatic format detection
 - **Phase 3** (4-6 months): Advanced features leveraging DASH capabilities
@@ -68,13 +69,122 @@ Automatic Detection:
 
 ## Implementation Strategy
 
+### Phase 0: Repository Standardization (Week 1)
+
+**Goal**: Rename project from `ipfs-hls-player` to `ipfs-player` to reflect universal video support
+
+#### Why Standardize?
+- The player will support both HLS (legacy) and DASH (new platform)
+- Current name `ipfs-hls-player` is misleading once DASH is added
+- `ipfs-player` accurately represents a universal IPFS video player
+- Better positioning for future format support (WebM, AV1, etc.)
+
+#### Standardization Changes
+
+##### 1. File and Directory Renaming
+```
+src/ipfs-hls-player.js      → src/ipfs-player.js
+css/ipfs-hls-player.css     → css/ipfs-player.css
+dist/ipfs-hls-player.js     → dist/ipfs-player.js
+dist/ipfs-hls-player.min.js → dist/ipfs-player.min.js
+dist/ipfs-hls-player.esm.js → dist/ipfs-player.esm.js
+```
+
+##### 2. Code Updates
+```javascript
+// Class and API names
+class IPFSHLSPlayer → class IPFSPlayer
+window.IPFSHLSPlayer → window.IPFSPlayer
+window.IPFSHLSPlayerBundle → window.IPFSPlayerBundle
+window.ipfsHLSPlayerConfig → window.ipfsPlayerConfig
+
+// Console messages
+"IPFSHLSPlayer:" → "IPFSPlayer:"
+
+// CSS classes
+.ipfs-hls-player → .ipfs-player
+.ipfs-native-player (keep as-is)
+.ipfs-video-container (keep as-is)
+```
+
+##### 3. Package Configuration
+```json
+// package.json
+{
+  "name": "ipfs-player",  // was ipfs-hls-player
+  "description": "Universal video player optimized for IPFS content",
+  "main": "dist/ipfs-player.js",
+  "module": "dist/ipfs-player.esm.js",
+  "unpkg": "dist/ipfs-player.min.js"
+}
+```
+
+##### 4. Webpack Configuration
+```javascript
+// webpack.config.js
+entry: './src/ipfs-player.js',  // was ipfs-hls-player.js
+output: {
+  filename: 'ipfs-player.js',   // was ipfs-hls-player.js
+  library: 'IPFSPlayerBundle'   // was IPFSHLSPlayerBundle
+}
+```
+
+##### 5. Backwards Compatibility
+```javascript
+// In src/ipfs-player.js - provide aliases for compatibility
+window.IPFSHLSPlayer = window.IPFSPlayer;  // Deprecated alias
+window.ipfsHLSPlayerConfig = window.ipfsPlayerConfig;  // Config alias
+
+console.warn('IPFSHLSPlayer is deprecated. Please use IPFSPlayer instead.');
+```
+
+#### Migration Guide for Users
+
+##### Before (v1.x):
+```html
+<link rel="stylesheet" href="ipfs-hls-player.css">
+<script src="ipfs-hls-player.min.js"></script>
+<script>
+  IPFSHLSPlayer.initializePlayer(video, {
+    src: 'https://ipfs.io/ipfs/QmHash'
+  });
+</script>
+```
+
+##### After (v2.0):
+```html
+<link rel="stylesheet" href="ipfs-player.css">
+<script src="ipfs-player.min.js"></script>
+<script>
+  IPFSPlayer.initializePlayer(video, {
+    src: 'https://ipfs.io/ipfs/QmHash'
+  });
+</script>
+```
+
+#### Version Strategy
+- v1.2.1: Current version (last ipfs-hls-player release)
+- v2.0.0: First ipfs-player release (breaking change)
+- v2.1.0: DASH support added
+
+#### External Repository Updates
+After standardization, update references in consuming projects:
+```javascript
+// dlux-iov repository updates
+js/ipfs-hls-player.min.js → js/ipfs-player.min.js
+css/ipfs-hls-player.css → css/ipfs-player.css
+
+// Update all imports and usages
+window.IPFSHLSPlayer → window.IPFSPlayer
+```
+
 ### Phase 1: Dual Engine Integration (Months 1-2)
 
 **Goal**: Add DASH engine alongside existing HLS engine
 
 ```javascript
 // Universal API - works with both formats
-IPFSVideoPlayer.initializePlayer(video, {
+IPFSPlayer.initializePlayer(video, {
   src: 'https://ipfs.io/ipfs/QmHash/content',  // Could be .m3u8 or .mpd
   // Player automatically detects and uses correct engine
 });
@@ -94,7 +204,7 @@ IPFSVideoPlayer.initializePlayer(video, {
 **Features**:
 ```javascript
 // Same API, automatic engine selection
-const player = await IPFSVideoPlayer.initializePlayer(video, {
+const player = await IPFSPlayer.initializePlayer(video, {
   src: hlsOrDashUrl  // Player figures it out
 });
 
@@ -136,8 +246,8 @@ if (player.capabilities.multiPeriod) {
 ### 1. Universal Player Architecture
 
 ```javascript
-// Renamed to reflect universal nature
-class IPFSVideoPlayer {
+// Universal player class supporting all formats
+class IPFSPlayer {
   constructor() {
     this.hlsEngine = null;  // Video.js VHS
     this.dashEngine = null; // dash.js or Shaka
