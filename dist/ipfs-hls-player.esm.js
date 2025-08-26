@@ -73983,6 +73983,7 @@ function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) 
 function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _readOnlyError(r) { throw new TypeError('"' + r + '" is read-only'); }
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
 function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
 function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
@@ -74000,7 +74001,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
  * 
  * @author Mark Giles
  * @license MIT
- * @version 1.2.1
+ * @version 1.2.3
  * 
  * This player solves the fundamental incompatibility between standard HLS 
  * (which uses relative paths) and IPFS (which requires absolute CID-based URLs).
@@ -74345,8 +74346,38 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
     }
 
     /**
+     * Detect if the current browser is Safari/WebKit
+     * @returns {boolean} True if Safari is detected
+     */
+  }, {
+    key: "isSafari",
+    value: function isSafari() {
+      var _window$ipfsHLSPlayer;
+      // Multiple detection methods for Safari/WebKit browsers
+
+      // Method 1: Check for webkit fullscreen APIs (most common)
+      var hasWebkitFullscreen = 'webkitEnterFullscreen' in HTMLVideoElement.prototype || 'webkitEnterFullScreen' in HTMLVideoElement.prototype;
+
+      // Method 2: Check for webkit-specific video properties
+      var hasWebkitVideoProps = 'webkitSupportsFullscreen' in HTMLVideoElement.prototype || 'webkitDisplayingFullscreen' in HTMLVideoElement.prototype;
+
+      // Method 3: Check for Safari-specific properties (not in Chrome)
+      var hasSafariSpecific = 'webkitConvertPointFromPageToNode' in window || window.safari && _typeof(window.safari) === 'object';
+
+      // Method 4: Check if it's not Chrome (Chrome has webkit but works fine)
+      var isNotChrome = !window.chrome && !window.navigator.userAgent.includes('Chrome');
+
+      // Safari detection: Has webkit properties AND is not Chrome
+      var isSafari = (hasWebkitFullscreen || hasWebkitVideoProps) && (hasSafariSpecific || isNotChrome);
+      if ((_window$ipfsHLSPlayer = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer !== void 0 && _window$ipfsHLSPlayer.debug && isSafari) {
+        console.log('IPFSHLSPlayer: Safari detected - using native player for all content');
+      }
+      return isSafari;
+    }
+
+    /**
      * Check if Video.js can successfully override native HLS
-     * Some browsers have known issues where Video.js cannot override their native HLS
+     * Safari cannot have its native HLS overridden by Video.js 8.x
      * @returns {boolean} True if override will work
      */
   }, {
@@ -74355,67 +74386,17 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
       // If no native HLS, override isn't needed
       if (!this.hasNativeHLSSupport()) return true;
 
-      // Define known browser-specific incompatibilities
-      // Each entry documents a specific browser issue that prevents Video.js override
-      var knownIncompatibilities = [{
-        name: 'Safari/WebKit',
-        reason: 'Video.js 8.x cannot reliably override Safari native HLS implementation',
-        detect: function detect() {
-          var _window$ipfsHLSPlayer;
-          // Multiple detection methods for Safari/WebKit browsers
-          // Using various webkit-specific properties that Safari has
-
-          // Method 1: Check for webkit fullscreen APIs (most common)
-          var hasWebkitFullscreen = 'webkitEnterFullscreen' in HTMLVideoElement.prototype || 'webkitEnterFullScreen' in HTMLVideoElement.prototype;
-
-          // Method 2: Check for webkit-specific video properties
-          var hasWebkitVideoProps = 'webkitSupportsFullscreen' in HTMLVideoElement.prototype || 'webkitDisplayingFullscreen' in HTMLVideoElement.prototype;
-
-          // Method 3: Check for Safari-specific properties (not in Chrome)
-          var hasSafariSpecific = 'webkitConvertPointFromPageToNode' in window || window.safari && _typeof(window.safari) === 'object';
-
-          // Method 4: Check if it's not Chrome (Chrome has webkit but works fine)
-          var isNotChrome = !window.chrome && !window.navigator.userAgent.includes('Chrome');
-
-          // Safari detection: Has webkit properties AND is not Chrome
-          var isSafari = (hasWebkitFullscreen || hasWebkitVideoProps) && (hasSafariSpecific || isNotChrome);
-          if ((_window$ipfsHLSPlayer = window.ipfsHLSPlayerConfig) !== null && _window$ipfsHLSPlayer !== void 0 && _window$ipfsHLSPlayer.debug && isSafari) {
-            console.log('IPFSHLSPlayer: Safari detection details:', {
-              hasWebkitFullscreen: hasWebkitFullscreen,
-              hasWebkitVideoProps: hasWebkitVideoProps,
-              hasSafariSpecific: hasSafariSpecific,
-              isNotChrome: isNotChrome
-            });
-          }
-          return isSafari;
+      // Safari's native HLS cannot be reliably overridden by Video.js 8.x
+      // This is a known limitation of Video.js with Safari
+      if (this.isSafari()) {
+        var config = window.ipfsHLSPlayerConfig || {};
+        if (config.debug) {
+          console.log('IPFSHLSPlayer: Cannot override native HLS - Safari/WebKit detected');
         }
-      }
-      // Add more browser-specific incompatibilities here as they are discovered:
-      // {
-      //   name: 'BrowserName',
-      //   reason: 'Specific issue description',
-      //   detect: () => { return 'browserSpecificAPI' in window; }
-      // }
-      ];
-
-      // Check each known incompatibility
-      for (var _i = 0, _knownIncompatibiliti = knownIncompatibilities; _i < _knownIncompatibiliti.length; _i++) {
-        var incompatibility = _knownIncompatibiliti[_i];
-        try {
-          if (incompatibility.detect()) {
-            var config = window.ipfsHLSPlayerConfig || {};
-            if (config.debug) {
-              console.log("IPFSHLSPlayer: Cannot override native HLS - ".concat(incompatibility.name, ": ").concat(incompatibility.reason));
-            }
-            return false;
-          }
-        } catch (e) {
-          // If detection fails, continue to next check
-          continue;
-        }
+        return false;
       }
 
-      // No known incompatibilities detected - override should work
+      // Other browsers can have their native HLS overridden
       return true;
     }
 
@@ -74434,6 +74415,8 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
 
     /**
      * Determine which player strategy to use based on capabilities
+     * Safari always uses native player for consistency
+     * Other browsers use Video.js when possible
      * @param {string} src - Source URL
      * @param {string} type - MIME type (optional)
      * @returns {string} 'native' or 'videojs'
@@ -74441,19 +74424,24 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
   }, {
     key: "getPlayerStrategy",
     value: function getPlayerStrategy(src, type) {
+      var config = window.ipfsHLSPlayerConfig || {};
+
+      // Safari always uses native player for all content types
+      // This provides consistency and better integration with Safari/iOS features
+      if (this.isSafari()) {
+        if (config.debug) {
+          var contentType = this.isHLSContent(src, type) ? 'HLS' : 'progressive';
+          console.log("IPFSHLSPlayer: Using native player for ".concat(contentType, " content (Safari always uses native)"));
+        }
+        return 'native';
+      }
+
+      // For non-Safari browsers, use capability-based selection
       var caps = this.detectCapabilities();
       var isHLS = this.isHLSContent(src, type);
-      var config = window.ipfsHLSPlayerConfig || {};
       if (isHLS) {
-        // For HLS content, choose based on capabilities
-        if (caps.hasNativeHLS && !caps.canOverrideNativeHLS) {
-          // Has native HLS but Video.js can't override it
-          if (config.debug) {
-            console.log('IPFSHLSPlayer: Using native HLS (Video.js override not possible)');
-          }
-          return 'native';
-        } else if (caps.hasMSE) {
-          // Has MSE, use Video.js HLS
+        // For HLS content, prefer Video.js if MSE is available
+        if (caps.hasMSE) {
           if (config.debug) {
             console.log('IPFSHLSPlayer: Using Video.js HLS (MSE available)');
           }
@@ -74649,10 +74637,13 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
       // Configure native video element
       element.controls = true;
 
-      // Set default preload if not specified (important for native HLS)
-      element.preload = options.preload || 'metadata';
+      // Set default preload if not specified
+      // For Safari with non-HLS content, use 'auto' to enable poster frame generation
+      var isHLS = this.isHLSContent(options.src, options.type);
+      var defaultPreload = this.isSafari() && !isHLS ? 'auto' : 'metadata';
+      element.preload = options.preload || defaultPreload;
       if (config.debug) {
-        console.log('IPFSHLSPlayer: Set preload to:', element.preload);
+        console.log('IPFSHLSPlayer: Set preload to:', element.preload, isHLS ? '(HLS content)' : '(Progressive video - Safari will generate poster)');
       }
 
       // Log current element state before setting src
@@ -74695,7 +74686,7 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
 
       // For HLS content in native players, we need to explicitly trigger load
       // This ensures the native HLS subsystem initializes properly
-      var isHLS = this.isHLSContent(options.src, options.type);
+      // (isHLS was already defined above for preload logic)
       if (config.debug) {
         console.log('IPFSHLSPlayer: Is HLS content?', isHLS, 'Type:', options.type);
       }
@@ -75079,7 +75070,23 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
 
         // Check for common type parameters
         var typeParam = urlObj.searchParams.get('type') || urlObj.searchParams.get('format') || urlObj.searchParams.get('mime') || urlObj.searchParams.get('content-type');
-        if (!typeParam) return null;
+
+        // If no explicit type parameter, check for filename parameter
+        if (!typeParam) {
+          var filenameParam = urlObj.searchParams.get('filename');
+          if (filenameParam) {
+            // Reuse detectSourceType to get MIME type from filename extension
+            var typeFromFilename = this.detectSourceType(filenameParam);
+            if (typeFromFilename) {
+              var config = window.ipfsHLSPlayerConfig || {};
+              if (config.debug) {
+                console.log("IPFSHLSPlayer: Type detected from filename parameter '".concat(filenameParam, "': ").concat(typeFromFilename));
+              }
+              return typeFromFilename;
+            }
+          }
+          return null;
+        }
 
         // Normalize common variations
         var paramLower = typeParam.toLowerCase();
@@ -75161,7 +75168,7 @@ var IPFSHLSPlayer = /*#__PURE__*/function () {
       if (srcLower.match(/\.(mp4|m4v)$/)) return 'video/mp4';
       if (srcLower.match(/\.webm$/)) return 'video/webm';
       if (srcLower.match(/\.(ogg|ogv)$/)) return 'video/ogg';
-      if (srcLower.match(/\.mov$/)) return 'video/quicktime';
+      if (srcLower.match(/\.mov$/)) return 'video/mp4'; // Use mp4 for MOV files - Chrome won't play video/quicktime
       if (srcLower.match(/\.avi$/)) return 'video/x-msvideo';
       if (srcLower.match(/\.mkv$/)) return 'video/x-matroska';
       if (srcLower.match(/\.flv$/)) return 'video/x-flv';

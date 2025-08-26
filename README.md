@@ -1,9 +1,12 @@
 # IPFS HLS Player
 
+**Version 1.2.3**
+
 A complete video player for IPFS-hosted content. This all-in-one solution handles HLS streams, MP4, MOV, WebM, and other formats with automatic enhancement, seamless loading, and intelligent fallback to native players when optimal.
 
 **Universal Format Support** - HLS, MP4, MOV, WebM, and more  
 **Automatic Type Detection** - Works with extensionless IPFS CIDs  
+**MOV File Compatibility** - Full Chrome/Brave support via intelligent MIME normalization  
 **Seamless Loading** - No flash or layout shift  
 **Cross-Browser** - Works everywhere, including Safari  
 **Zero Configuration** - Just add to your page and it works  
@@ -56,7 +59,8 @@ This player is optimized to play these IPFS-hosted HLS streams.
 - **Auto-Enhancement**: Automatically upgrades video elements
 - **Seamless Loading**: No flash or layout shift during initialization
 - **Universal Support**: Works with HLS, MP4, MOV, WebM across all browsers
-- **Intelligent Detection**: Automatic format detection via magic bytes
+- **Enhanced MOV Support**: Chrome/Brave compatibility via MIME type normalization (v1.2.3)
+- **Intelligent Detection**: Automatic format detection via magic bytes and filename parameters
 - **Native Fallback**: Seamlessly uses native players when optimal
 - **Responsive**: Mobile-friendly controls and layouts
 - **Customizable**: Clean styling with CSS variables
@@ -317,17 +321,18 @@ The player is fully self-contained and can intelligently detect video types with
 2. **URL Query Parameters**
    ```
    https://example.com/video?type=video/mp4
+   https://ipfs.gateway.com/ipfs/QmCID?filename=video.mov
    ```
-   Type hints embedded in the URL are extracted and used.
+   Type hints embedded in the URL are extracted and used. Supports both `type` and `filename` parameters (v1.2.3+).
 
 3. **File Extensions**
    ```
    .m3u8 → application/x-mpegURL
    .mp4  → video/mp4
    .webm → video/webm
-   .mov  → video/mp4 (normalized)
+   .mov  → video/mp4 (normalized for Chrome/Brave compatibility)
    ```
-   Common extensions are mapped to MIME types.
+   Common extensions are mapped to MIME types. MOV files are normalized to `video/mp4` to ensure Chrome/Brave compatibility (v1.2.3+).
 
 4. **Magic Byte Detection** (universal fallback)
    ```
@@ -449,10 +454,11 @@ The player uses the `loadstart` event for perfect timing:
 
 ## Browser Support
 
-- Chrome 60+
+- Chrome 60+ (MOV files fully supported via MIME normalization)
 - Firefox 55+
 - Safari 11+ (HLS via native player)
 - Edge 79+
+- Brave (MOV files fully supported via MIME normalization)
 - iOS Safari 11+ (HLS via native player)
 - Chrome for Android
 
@@ -460,29 +466,34 @@ The player uses the `loadstart` event for perfect timing:
 
 The player automatically detects browser capabilities and selects the best playback method:
 
-#### Safari HLS Playback
-- ✅ **HLS streams work automatically** - Uses Safari's native HLS player
-- ✅ **MP4/MOV/WebM videos** - All standard formats supported
-- ✅ **Seamless fallback** - No configuration needed
-- ⚠️ **Limited features** - Quality selector not available with native player
+#### Safari Native Player Approach
+- ✅ **All video formats** - Safari uses native player for everything (HLS, MP4, MOV, WebM)
+- ✅ **Consistent user experience** - Same controls for all video types
+- ✅ **Better performance** - Native player is more efficient
+- ✅ **Safari/iOS features** - Full support for AirPlay, Picture-in-Picture, media keys
+- ⚠️ **Limited customization** - No quality selector or custom controls
 
-#### How It Works
-1. **Capability Detection**: The player detects if the browser has native HLS but Video.js can't override it (Safari's case)
-2. **Automatic Selection**: For HLS content, Safari uses its native player with standard controls
-3. **Other Formats**: MP4, MOV, and WebM use Video.js for consistent experience
+#### Why Safari Uses Native for Everything
+1. **Consistency**: Users see the same familiar Safari controls for all videos
+2. **Performance**: Native player provides better battery life and smoother playback
+3. **Integration**: Seamless support for Safari-specific features like AirPlay
+4. **Simplicity**: Cleaner code path with fewer compatibility issues
 
 #### Feature Comparison
 
-| Feature | Chrome/Firefox (Video.js) | Safari (Native HLS) |
-|---------|--------------------------|-------------------|
-| HLS Playback |        ✅           |       ✅          |
-| Quality Selector |     ✅          |        ❌         |
-| Custom Controls |      ✅          |         ❌        |
-| Adaptive Bitrate |      ✅         |    ✅ (automatic) |
-| Type Detection |        ✅         |       ✅          |
+| Feature | Chrome/Firefox (Video.js) | Safari (Native) |
+|---------|--------------------------|-----------------|
+| HLS Playback |        ✅           |       ✅        |
+| MP4/MOV/WebM |        ✅           |       ✅        |
+| Quality Selector |     ✅          |   ❌ (HLS auto) |
+| Custom Controls |      ✅          |        ❌       |
+| AirPlay Support |      ❌          |        ✅       |
+| Picture-in-Picture |   ✅         |        ✅       |
+| Adaptive Bitrate |     ✅         |  ✅ (automatic) |
+| Type Detection |       ✅         |       ✅        |
 
 #### Technical Background
-Video.js 8.x cannot properly override Safari's native HLS implementation. Instead of fighting this limitation, the player intelligently uses Safari's native capabilities, ensuring HLS content always plays correctly.
+Safari's native video player provides the best experience for Safari users. Rather than forcing Video.js on Safari (which has compatibility issues with HLS), the player uses Safari's native capabilities for all content types. This design choice prioritizes user experience, performance, and reliability over feature parity across browsers.
 
 ## Troubleshooting
 
@@ -554,6 +565,23 @@ While Video.js can play HLS streams out of the box, IPFS-hosted content benefits
 4. **Simplified Setup**: Pre-configured Video.js with all the right settings for IPFS content
 
 This player packages these optimizations into a drop-in solution for IPFS video playback.
+
+## Changelog
+
+### Version 1.2.3 (Latest)
+- **Fixed**: MOV files now play correctly in Chrome/Brave browsers
+- **Added**: Filename parameter detection for SPK Drive compatibility
+- **Improved**: MIME type normalization (MOV → MP4) for broader browser support
+- **Enhanced**: Type detection now checks `?filename=` URL parameters
+
+### Version 1.2.2
+- Safari native player strategy for all video types
+- Improved poster frame support for Safari
+
+### Version 1.2.0
+- Initial stable release with full IPFS HLS support
+- Magic byte detection for extensionless URLs
+- Video.js middleware integration
 
 ## Credits
 

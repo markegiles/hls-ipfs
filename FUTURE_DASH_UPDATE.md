@@ -73,6 +73,40 @@ Automatic Detection:
 
 **Goal**: Rename project from `ipfs-hls-player` to `ipfs-player` to reflect universal video support
 
+#### Safari Strategy Evolution
+
+**Current (v1.x - HLS only)**:
+- Safari uses native player for ALL content types
+- Provides consistency within Safari ecosystem
+- Simpler codebase since Video.js can't override Safari HLS anyway
+
+**Future (v2.x - with DASH)**:
+- Safari uses native player ONLY for HLS (Video.js limitation)
+- Safari uses Video.js for DASH, MP4, MOV, WebM
+- Rationale: Since DASH requires Video.js anyway, use it for all customizable formats
+- Creates consistency between all formats that CAN use custom controls
+
+```javascript
+// v1.x Strategy (current)
+if (this.isSafari()) {
+  return 'native';  // All content uses native
+}
+
+// v2.x Strategy (with DASH)
+if (this.isSafari()) {
+  if (this.isHLSContent(src, type)) {
+    return 'native';  // Only HLS uses native (no choice)
+  }
+  return 'videojs';   // Everything else uses Video.js
+}
+```
+
+This evolution makes sense because:
+1. DASH requires Video.js on Safari (no native support)
+2. Once users see custom controls for DASH, consistency favors using them for MP4/MOV too
+3. Only HLS remains native due to Video.js 8.x limitations
+4. As DASH becomes primary, most content will have full feature parity
+
 #### Why Standardize?
 - The player will support both HLS (legacy) and DASH (new platform)
 - Current name `ipfs-hls-player` is misleading once DASH is added
@@ -475,13 +509,15 @@ echo "Playback URL: https://ipfs.io/ipfs/$MPD_CID"
 
 ### Browser Compatibility Matrix
 
-| Browser | HLS Today | DASH Future | Notes |
-|---------|-----------|-------------|-------|
-| Chrome | Video.js | dash.js/Shaka | Full MSE support |
-| Firefox | Video.js | dash.js/Shaka | Full MSE support |
-| Safari | Native | dash.js/Shaka | MSE support since Safari 8 |
-| Edge | Video.js | dash.js/Shaka | Full MSE support |
-| iOS Safari | Native | dash.js/Shaka | MSE support since iOS 13 |
+| Browser | HLS Today (v1.x) | HLS Future (v2.x) | DASH Future (v2.x) | Progressive (v1.x) | Progressive (v2.x) |
+|---------|------------------|-------------------|-------------------|--------------------|--------------------|
+| Chrome | Video.js | Video.js | dash.js/Shaka | Video.js | Video.js |
+| Firefox | Video.js | Video.js | dash.js/Shaka | Video.js | Video.js |
+| Safari | Native | Native* | dash.js/Shaka | Native | Video.js |
+| Edge | Video.js | Video.js | dash.js/Shaka | Video.js | Video.js |
+| iOS Safari | Native | Native* | dash.js/Shaka | Native | Video.js |
+
+*Safari must use native for HLS due to Video.js 8.x limitations
 
 ### Performance Metrics
 

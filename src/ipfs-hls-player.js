@@ -4,7 +4,7 @@
  * 
  * @author Mark Giles
  * @license MIT
- * @version 1.2.1
+ * @version 1.2.3
  * 
  * This player solves the fundamental incompatibility between standard HLS 
  * (which uses relative paths) and IPFS (which requires absolute CID-based URLs).
@@ -334,80 +334,58 @@ class IPFSHLSPlayer {
   }
   
   /**
+   * Detect if the current browser is Safari/WebKit
+   * @returns {boolean} True if Safari is detected
+   */
+  static isSafari() {
+    // Multiple detection methods for Safari/WebKit browsers
+    
+    // Method 1: Check for webkit fullscreen APIs (most common)
+    const hasWebkitFullscreen = 'webkitEnterFullscreen' in HTMLVideoElement.prototype ||
+                                'webkitEnterFullScreen' in HTMLVideoElement.prototype;
+    
+    // Method 2: Check for webkit-specific video properties
+    const hasWebkitVideoProps = 'webkitSupportsFullscreen' in HTMLVideoElement.prototype ||
+                                'webkitDisplayingFullscreen' in HTMLVideoElement.prototype;
+    
+    // Method 3: Check for Safari-specific properties (not in Chrome)
+    const hasSafariSpecific = 'webkitConvertPointFromPageToNode' in window ||
+                              (window.safari && typeof window.safari === 'object');
+    
+    // Method 4: Check if it's not Chrome (Chrome has webkit but works fine)
+    const isNotChrome = !window.chrome && !window.navigator.userAgent.includes('Chrome');
+    
+    // Safari detection: Has webkit properties AND is not Chrome
+    const isSafari = (hasWebkitFullscreen || hasWebkitVideoProps) && 
+                    (hasSafariSpecific || isNotChrome);
+    
+    if (window.ipfsHLSPlayerConfig?.debug && isSafari) {
+      console.log('IPFSHLSPlayer: Safari detected - using native player for all content');
+    }
+    
+    return isSafari;
+  }
+
+  /**
    * Check if Video.js can successfully override native HLS
-   * Some browsers have known issues where Video.js cannot override their native HLS
+   * Safari cannot have its native HLS overridden by Video.js 8.x
    * @returns {boolean} True if override will work
    */
   static canOverrideNativeHLS() {
     // If no native HLS, override isn't needed
     if (!this.hasNativeHLSSupport()) return true;
     
-    // Define known browser-specific incompatibilities
-    // Each entry documents a specific browser issue that prevents Video.js override
-    const knownIncompatibilities = [
-      {
-        name: 'Safari/WebKit',
-        reason: 'Video.js 8.x cannot reliably override Safari native HLS implementation',
-        detect: () => {
-          // Multiple detection methods for Safari/WebKit browsers
-          // Using various webkit-specific properties that Safari has
-          
-          // Method 1: Check for webkit fullscreen APIs (most common)
-          const hasWebkitFullscreen = 'webkitEnterFullscreen' in HTMLVideoElement.prototype ||
-                                      'webkitEnterFullScreen' in HTMLVideoElement.prototype;
-          
-          // Method 2: Check for webkit-specific video properties
-          const hasWebkitVideoProps = 'webkitSupportsFullscreen' in HTMLVideoElement.prototype ||
-                                      'webkitDisplayingFullscreen' in HTMLVideoElement.prototype;
-          
-          // Method 3: Check for Safari-specific properties (not in Chrome)
-          const hasSafariSpecific = 'webkitConvertPointFromPageToNode' in window ||
-                                    (window.safari && typeof window.safari === 'object');
-          
-          // Method 4: Check if it's not Chrome (Chrome has webkit but works fine)
-          const isNotChrome = !window.chrome && !window.navigator.userAgent.includes('Chrome');
-          
-          // Safari detection: Has webkit properties AND is not Chrome
-          const isSafari = (hasWebkitFullscreen || hasWebkitVideoProps) && 
-                          (hasSafariSpecific || isNotChrome);
-          
-          if (window.ipfsHLSPlayerConfig?.debug && isSafari) {
-            console.log('IPFSHLSPlayer: Safari detection details:', {
-              hasWebkitFullscreen,
-              hasWebkitVideoProps,
-              hasSafariSpecific,
-              isNotChrome
-            });
-          }
-          
-          return isSafari;
-        }
+    // Safari's native HLS cannot be reliably overridden by Video.js 8.x
+    // This is a known limitation of Video.js with Safari
+    if (this.isSafari()) {
+      const config = window.ipfsHLSPlayerConfig || {};
+      if (config.debug) {
+        console.log('IPFSHLSPlayer: Cannot override native HLS - Safari/WebKit detected');
       }
-      // Add more browser-specific incompatibilities here as they are discovered:
-      // {
-      //   name: 'BrowserName',
-      //   reason: 'Specific issue description',
-      //   detect: () => { return 'browserSpecificAPI' in window; }
-      // }
-    ];
-    
-    // Check each known incompatibility
-    for (const incompatibility of knownIncompatibilities) {
-      try {
-        if (incompatibility.detect()) {
-          const config = window.ipfsHLSPlayerConfig || {};
-          if (config.debug) {
-            console.log(`IPFSHLSPlayer: Cannot override native HLS - ${incompatibility.name}: ${incompatibility.reason}`);
-          }
-          return false;
-        }
-      } catch (e) {
-        // If detection fails, continue to next check
-        continue;
-      }
+      return false;
     }
     
-    // No known incompatibilities detected - override should work
+    // Other browsers can have their native HLS overridden
     return true;
   }
   
@@ -424,26 +402,32 @@ class IPFSHLSPlayer {
   
   /**
    * Determine which player strategy to use based on capabilities
+   * Safari always uses native player for consistency
+   * Other browsers use Video.js when possible
    * @param {string} src - Source URL
    * @param {string} type - MIME type (optional)
    * @returns {string} 'native' or 'videojs'
    */
   static getPlayerStrategy(src, type) {
+    const config = window.ipfsHLSPlayerConfig || {};
+    
+    // Safari always uses native player for all content types
+    // This provides consistency and better integration with Safari/iOS features
+    if (this.isSafari()) {
+      if (config.debug) {
+        const contentType = this.isHLSContent(src, type) ? 'HLS' : 'progressive';
+        console.log(`IPFSHLSPlayer: Using native player for ${contentType} content (Safari always uses native)`);
+      }
+      return 'native';
+    }
+    
+    // For non-Safari browsers, use capability-based selection
     const caps = this.detectCapabilities();
     const isHLS = this.isHLSContent(src, type);
     
-    const config = window.ipfsHLSPlayerConfig || {};
-    
     if (isHLS) {
-      // For HLS content, choose based on capabilities
-      if (caps.hasNativeHLS && !caps.canOverrideNativeHLS) {
-        // Has native HLS but Video.js can't override it
-        if (config.debug) {
-          console.log('IPFSHLSPlayer: Using native HLS (Video.js override not possible)');
-        }
-        return 'native';
-      } else if (caps.hasMSE) {
-        // Has MSE, use Video.js HLS
+      // For HLS content, prefer Video.js if MSE is available
+      if (caps.hasMSE) {
         if (config.debug) {
           console.log('IPFSHLSPlayer: Using Video.js HLS (MSE available)');
         }
@@ -609,11 +593,15 @@ class IPFSHLSPlayer {
     // Configure native video element
     element.controls = true;
     
-    // Set default preload if not specified (important for native HLS)
-    element.preload = options.preload || 'metadata';
+    // Set default preload if not specified
+    // For Safari with non-HLS content, use 'auto' to enable poster frame generation
+    const isHLS = this.isHLSContent(options.src, options.type);
+    const defaultPreload = (this.isSafari() && !isHLS) ? 'auto' : 'metadata';
+    element.preload = options.preload || defaultPreload;
     
     if (config.debug) {
-      console.log('IPFSHLSPlayer: Set preload to:', element.preload);
+      console.log('IPFSHLSPlayer: Set preload to:', element.preload, 
+        isHLS ? '(HLS content)' : '(Progressive video - Safari will generate poster)');
     }
     
     // Log current element state before setting src
@@ -657,7 +645,7 @@ class IPFSHLSPlayer {
       
     // For HLS content in native players, we need to explicitly trigger load
     // This ensures the native HLS subsystem initializes properly
-    const isHLS = this.isHLSContent(options.src, options.type);
+    // (isHLS was already defined above for preload logic)
     if (config.debug) {
       console.log('IPFSHLSPlayer: Is HLS content?', isHLS, 'Type:', options.type);
     }
@@ -1013,7 +1001,22 @@ class IPFSHLSPlayer {
                        urlObj.searchParams.get('mime') ||
                        urlObj.searchParams.get('content-type');
       
-      if (!typeParam) return null;
+      // If no explicit type parameter, check for filename parameter
+      if (!typeParam) {
+        const filenameParam = urlObj.searchParams.get('filename');
+        if (filenameParam) {
+          // Reuse detectSourceType to get MIME type from filename extension
+          const typeFromFilename = this.detectSourceType(filenameParam);
+          if (typeFromFilename) {
+            const config = window.ipfsHLSPlayerConfig || {};
+            if (config.debug) {
+              console.log(`IPFSHLSPlayer: Type detected from filename parameter '${filenameParam}': ${typeFromFilename}`);
+            }
+            return typeFromFilename;
+          }
+        }
+        return null;
+      }
       
       // Normalize common variations
       const paramLower = typeParam.toLowerCase();
@@ -1093,7 +1096,7 @@ class IPFSHLSPlayer {
     if (srcLower.match(/\.(mp4|m4v)$/)) return 'video/mp4';
     if (srcLower.match(/\.webm$/)) return 'video/webm';
     if (srcLower.match(/\.(ogg|ogv)$/)) return 'video/ogg';
-    if (srcLower.match(/\.mov$/)) return 'video/quicktime';
+    if (srcLower.match(/\.mov$/)) return 'video/mp4'; // Use mp4 for MOV files - Chrome won't play video/quicktime
     if (srcLower.match(/\.avi$/)) return 'video/x-msvideo';
     if (srcLower.match(/\.mkv$/)) return 'video/x-matroska';
     if (srcLower.match(/\.flv$/)) return 'video/x-flv';
